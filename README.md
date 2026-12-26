@@ -33,14 +33,14 @@ or add the registry to `Packages/manifest.json` by hand:
   { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.kott"] }
 ],
 "dependencies": {
-  "com.kott.utilities": "1.0.0"
+  "com.kott.utilities": "2.0.0"
 }
 ```
 
 Alternatively, *Package Manager > + > Install package from git URL*:
 
 ```
-https://github.com/Kott-Games/package-utilities.git#v1.0.0
+https://github.com/Kott-Games/package-utilities.git#v2.0.0
 ```
 
 Depends on Newtonsoft JSON (`com.unity.nuget.newtonsoft-json`). Addressables is optional: the
