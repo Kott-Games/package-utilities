@@ -15,17 +15,24 @@ namespace UnityEditor
             public PropertyAttribute[] PropertyAttributes;
         }
 
-        private static Dictionary<int, PropertyInfo> _cachedPropertyData = new();
+        // internal Unity API: FieldInfo GetFieldInfoFromProperty(SerializedProperty property, out Type type)
+        private static readonly MethodInfo _getFieldInfo = typeof(EditorGUI).Assembly
+            .GetType("UnityEditor.ScriptAttributeUtility", true)
+            .GetMethod("GetFieldInfoFromProperty", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+
+        private static Dictionary<(int, string), PropertyInfo> _cachedPropertyData = new();
 
         public static PropertyInfo GetPropertyInfo(SerializedProperty property)
         {
-            int hash = GetPropertyHash(property);
-            if (!_cachedPropertyData.TryGetValue(hash, out PropertyInfo info))
+            (int, string) key = GetPropertyKey(property);
+            if (!_cachedPropertyData.TryGetValue(key, out PropertyInfo info))
             {
                 info = new PropertyInfo();
-                info.Field = ScriptAttributeUtility.GetFieldInfoFromProperty(property, out info.Type);
+                object[] args = { property, null };
+                info.Field = (FieldInfo)_getFieldInfo.Invoke(null, args);
+                info.Type = (Type)args[1];
                 info.PropertyAttributes = GetFieldAttributes(info.Field);
-                _cachedPropertyData.Add(hash, info);
+                _cachedPropertyData.Add(key, info);
             }
 
             return info;
@@ -44,21 +51,10 @@ namespace UnityEditor
             return array;
         }
 
-        private static int GetPropertyHash(SerializedProperty property)
+        private static (int, string) GetPropertyKey(SerializedProperty property)
         {
-            if (property.serializedObject.targetObject == null)
-            {
-                return 0;
-            }
-
-            int num = property.serializedObject.targetObject.GetInstanceID() ^
-                      property.hashCodeForPropertyPathWithoutArrayIndex;
-            if (property.propertyType == SerializedPropertyType.ObjectReference)
-            {
-                num ^= property.objectReferenceInstanceIDValue;
-            }
-
-            return num;
+            UnityEngine.Object target = property.serializedObject.targetObject;
+            return (target != null ? target.GetHashCode() : 0, property.propertyPath);
         }
     }
 }
