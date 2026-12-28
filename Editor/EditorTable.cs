@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 namespace Kott.Utilities
@@ -30,6 +31,7 @@ namespace Kott.Utilities
         private List<TRow> _rows = new();
 
         private Vector2 _scrollPosition;
+        private Vector2 _viewportSize = Vector2.positiveInfinity; // measured on repaint, draw everything until then
         private int _visibleCellsXMin;
         private int _visibleCellsXMax;
         private int _visibleCellsYMin;
@@ -75,12 +77,9 @@ namespace Kott.Utilities
             tableSize.x += ColumnSpacing * (_columns.Count - 1);
             tableSize.y = HeaderHeight + (RowHeight + RowSpacing) * _rows.Count;
 
-            HackedGUILayout.ScrollViewData data = HackedGUILayout.BeginScrollView(
-                _scrollPosition, GUILayout.ExpandHeight(false));
-            _scrollPosition = data.ScrollPosition;
+            _scrollPosition = GUILayout.BeginScrollView(_scrollPosition, GUILayout.ExpandHeight(false));
 
-            Rect cullRect = data.VisibleRect;
-            cullRect.position += _scrollPosition;
+            Rect cullRect = new Rect(_scrollPosition, Vector2.Min(_viewportSize, tableSize));
 
             if (LockHeader) cullRect = cullRect.AddPadding(0f, HeaderHeight + RowSpacing, 0f, 0f);
             if (LockFirstColumn) cullRect = cullRect.AddPadding(_columns[0].Width + RowSpacing, 0f, 0f, 0f);
@@ -152,6 +151,18 @@ namespace Kott.Utilities
             }
 
             GUILayout.EndScrollView();
+            UpdateViewportSize();
+        }
+
+        private void UpdateViewportSize()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+
+            Vector2 size = GUILayoutUtility.GetLastRect().size;
+            if (size == _viewportSize) return;
+
+            _viewportSize = size;
+            HandleUtility.Repaint();
         }
 
         private void DrawRows(Rect rowRectIterator)
